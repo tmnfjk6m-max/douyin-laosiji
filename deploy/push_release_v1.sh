@@ -9,8 +9,13 @@ VER="$(date +%Y%m%d-%H%M)"
 ROOMS=$(grep -o '"rid"' data/rooms.js | wc -l | tr -d ' ')
 MSG="release ${VER}: rooms=${ROOMS}"
 
-if ! gh auth status >/dev/null 2>&1; then
-  echo "尚未登入 GitHub，請先執行： gh auth login --hostname github.com --web --git-protocol https"
+# 憑證來源：環境變數 GH_TOKEN，或本機 token 檔（不進對話）
+for f in "$HOME/Doubao/.gh_token" "$HOME/.gh_token"; do
+  [ -f "$f" ] && export GH_TOKEN="$(cat "$f")" && break
+done
+
+if ! gh auth status >/dev/null 2>&1 && [ -z "${GH_TOKEN:-}" ]; then
+  echo "缺 GitHub 憑證：請在 mini 建立 PAT 並存到 ~/Doubao/.gh_token（內容只有一行 token）"
   exit 1
 fi
 
