@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>抖音老司机 · 快刷</title>
+<style>
+:root{--bg:#08080d;--panel:#101018;--line:#232334;--txt:#e8e8f0;--dim:#8b8ba7;--pink:#ff2e63;--gold:#ffb800}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:hidden}
+body{background:var(--bg);color:var(--txt);font:15px/1.6 -apple-system,"PingFang SC",system-ui,sans-serif;
+  min-height:100vh;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);
+  position:sticky;top:0;background:rgba(8,8,13,.94);backdrop-filter:blur(12px);z-index:9}
+.logo{font-size:18px;font-weight:900;letter-spacing:-.5px;white-space:nowrap;
+  background:linear-gradient(90deg,#ff2e63,#7a2fff 62%,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent}
+#q{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;
+  padding:8px 12px;color:var(--txt);font-size:13px;outline:none}
+#q:focus{border-color:#3a3a58}
+#q::placeholder{color:#6a6a86}
+
+main{flex:1;max-width:900px;width:100%;margin:0 auto;padding:14px;
+  --cw:min(100%, calc(min(62vh,640px) * 9 / 16))}
+.meta,.controls{width:var(--cw);margin-left:auto;margin-right:auto}
+.frame{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#05050a;
+  position:relative;aspect-ratio:9/16;height:min(62vh,640px);width:auto;max-width:100%;
+  margin:0 auto;display:flex;align-items:center;justify-content:center}
+.frame img{width:100%;height:100%;object-fit:contain;background:#05050a}
+.frame .ph{width:100%;height:100%;display:flex;align-items:center;justify-content:center;
+  font-size:34px;color:#3a3a52}
+.tags{position:absolute;top:10px;left:10px;display:flex;gap:6px;flex-wrap:wrap}
+.tag{font-size:11px;font-weight:800;padding:3px 9px;border-radius:7px;letter-spacing:.4px}
+.tag.ok{background:linear-gradient(135deg,#ffb800,#ff6a00);color:#111}
+.tag.fp{background:#2a2a3d;color:#9a9ab5;font-weight:600}
+.tag.wait{background:linear-gradient(135deg,#7a2fff,#ff2e63);color:#fff}
+
+.meta{padding:14px 2px 0;box-sizing:border-box}
+.name{font-size:19px;font-weight:800;letter-spacing:-.3px}
+.title{font-size:12.5px;color:var(--dim);margin-top:3px;min-height:20px}
+.scores{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.pill{font-size:12.5px;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--dim)}
+.pill b{margin-left:6px;font-weight:800;color:var(--txt);font-variant-numeric:tabular-nums}
+.pill.hot{border-color:var(--gold);color:var(--gold)}
+.pill.hot b{color:var(--gold)}
+.note{width:var(--cw);margin:22px auto 8px;font-size:11px;line-height:1.8;color:#5d5d78}
+.pos{margin-top:12px;font-size:12px;color:#6a6a86;font-variant-numeric:tabular-nums}
+
+.controls{display:grid;grid-template-columns:64px 1fr 64px;gap:10px;align-items:center;margin-top:18px}
+.btn{font-size:14px;font-weight:700;padding:12px 0;border-radius:11px;border:1px solid var(--line);
+  background:var(--panel);color:var(--txt);cursor:pointer;text-align:center;width:100%}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:linear-gradient(135deg,#ff2e63,#ff5f6d);border:none;color:#fff}
+@media(min-width:760px){.hint{display:block;font-size:11.5px;color:#6a6a86;margin-left:auto}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">抖音老司机</div>
+  <input id="q" placeholder="搜主播名 / 房间标题">
+</header>
+
+<main>
+  <div class="frame" id="frame"></div>
+  <div class="meta">
+    <div class="name" id="name"></div>
+    <div class="title" id="title"></div>
+    <div class="scores" id="scores"></div>
+    <div class="pos" id="count"></div>
+    <div class="controls">
+      <button class="btn" id="prev">←</button>
+      <button class="btn primary" id="open">进直播间 →</button>
+      <button class="btn" id="next">→</button>
+    </div>
+    <p class="note">入选条件：肩 / 肚 / 腿三段皆有非 0 数值（即同时露肩、露腹、露腿）· 2026-11-27 采集 350 间不重复主播，仅 2 间达标 · 分数为相对参考，浅色布料会误判</p>
+  </div>
+</main>
+
+
+
+<script>
+const ROOMS = __ROOMS__;
+const FOCUS = __FOCUS__;
+const THUMB = __THUMBS__;
+
+const R = ROOMS;
+const fmt = v => (v==null ? '—' : Number(v).toFixed(2));
+const hot = (v,t) => (v!=null && v>=t);
+
+/* 加權：人工確認的重點 ×2.2、一般命中 ×1.6、已複核誤判不加權 */
+const BW = 1.6, BW_OK = 2.2;
+const FP = new Set(FOCUS.items.filter(i=>i.v==='fp').map(i=>i.id));
+const OK = new Set(FOCUS.items.filter(i=>i.v==='ok').map(i=>i.id));
+const isKey = r => hot(r.be,.25) || hot(r.le,.30);
+function wscore(r){
+  if (OK.has(r.id)) return Math.max(r.sh||0,(r.be||0)*BW_OK,(r.le||0)*BW_OK);
+  if (FP.has(r.id)) return r.sh||0;
+  return Math.max(r.sh||0,(r.be||0)*BW,(r.le||0)*BW);
+}
+/* 排序：確認命中 > 腹腿命中 > 其餘，同組內看加權分 */
+function sortKey(r){
+  return wscore(r) + (isKey(r)?1.5:0) + (OK.has(r.id)?1.0:0) + (r.t1||0)*0.25;
+}
+function tagOf(r){
+  if (OK.has(r.id)) return ['ok','★ 重點觀察'];
+  if (FP.has(r.id)) return ['fp','已複核 · 誤判'];
+  if (isKey(r)) return ['wait','★ 待複核'];
+  return null;
+}
+
+let query='', idx=0, view=[];
+const $ = s => document.querySelector(s);
+const src = r => THUMB[r.id] || r.thumb;
+
+function build(){
+  const q = query.toLowerCase();
+  view = R.filter(r => !q || (r.name||'').toLowerCase().includes(q) || (r.title||'').toLowerCase().includes(q))
+          .sort((a,b)=> sortKey(b)-sortKey(a));
+}
+function render(){
+  build();
+  if (!view.length){
+    $('#frame').innerHTML = '<div class="ph">∅</div>';
+    $('#name').textContent='没有符合条件的直播间'; $('#title').textContent='';
+    $('#scores').innerHTML=''; $('#count').textContent='0 / 0'; return;
+  }
+  idx = (idx % view.length + view.length) % view.length;
+  const r = view[idx], t = tagOf(r);
+  $('#frame').innerHTML =
+    (src(r) ? `<img src="${src(r)}" alt="${r.name||''}">` : `<div class="ph">${(r.name||'?').slice(0,1)}</div>`) +
+    (t ? `<div class="tags"><span class="tag ${t[0]}">${t[1]}</span></div>` : '');
+  $('#name').textContent = r.name || '未命名主播';
+  $('#title').textContent = r.title || '';
+  $('#scores').innerHTML =
+    `<span class="pill ${hot(r.sh,.30)?'hot':''}">露肩<b>${fmt(r.sh)}</b></span>` +
+    `<span class="pill ${hot(r.be,.25)?'hot':''}">露肚<b>${fmt(r.be)}</b></span>` +
+    `<span class="pill ${hot(r.le,.30)?'hot':''}">露腿<b>${fmt(r.le)}</b></span>` +
+    (r.t1!=null ? `<span class="pill">T1 構圖<b>${fmt(r.t1)}</b></span>` : '');
+  $('#count').textContent = `${idx+1} / ${view.length}`;
+  $('#open').onclick = () => window.open(r.url,'_blank');
+}
+$('#prev').onclick = () => { idx--; render(); };
+$('#next').onclick = () => { idx++; render(); };
+$('#q').oninput = e => { query = e.target.value.trim(); idx = 0; render(); };
+document.addEventListener('keydown', e=>{
+  if (e.key==='ArrowRight'){ idx++; render(); }
+  if (e.key==='ArrowLeft'){ idx--; render(); }
+  if (e.key==='Enter'){ e.preventDefault(); view[idx] && window.open(view[idx].url,'_blank'); }
+});
+/* 手機左右滑 */
+let sx=0, sy=0;
+document.addEventListener('touchstart', e=>{ sx=e.touches[0].clientX; sy=e.touches[0].clientY; }, {passive:true});
+document.addEventListener('touchend', e=>{
+  const dx=e.changedTouches[0].clientX-sx, dy=e.changedTouches[0].clientY-sy;
+  if (Math.abs(dx)>60 && Math.abs(dx)>Math.abs(dy)*1.6){ dx<0 ? idx++ : idx--; render(); }
+}, {passive:true});
+
+render();
+</script>
+</body>
+</html>

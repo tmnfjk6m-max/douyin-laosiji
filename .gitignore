@@ -1,0 +1,23 @@
+.DS_Store
+*.mp4
+*.flv
+frames/
+*.pyc
+__pycache__/
+run/
+/tmp/
+
+# 執行產物
+index.html
+focus.html
+review_v2.html
+review_audit_v1.html
+review_audit_v2.html
+*.log
+
+# 資料、他人影像與模型（不公開）
+assets/
+data/
+models/
+docs/
+.gitignore_v1.bak
