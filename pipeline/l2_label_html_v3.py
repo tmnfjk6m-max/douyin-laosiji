@@ -32,7 +32,7 @@ def main():
     if a.rooms and os.path.exists(a.rooms):
         for r in json.load(open(a.rooms)):
             meta[str(r['web_rid'])] = r
-    rows.sort(key=lambda r: -float(r.get('mx_frame') or 0))
+    rows.sort(key=lambda r: -float(r.get('p19') if r.get('p19') is not None else (r.get('mx_frame') or 0)))
     rows = rows[:a.n]
 
     cards = []
@@ -92,7 +92,7 @@ header{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 ''' + '\n'.join(cards) + '''
 <div id=zoom onclick="this.style.display='none'"><img id=zimg></div>
 <script>
-var KEY='kw_l2_labels_v1';var labels=JSON.parse(localStorage.getItem(KEY)||'{}');var filter='all';
+var KEY='kw_l2_labels_v3';var labels=JSON.parse(localStorage.getItem(KEY)||'{}');var filter='all';
 function save(){localStorage.setItem(KEY,JSON.stringify(labels));stat()}
 function paint(){document.querySelectorAll('.card').forEach(function(c){var k=labels[c.dataset.rid];c.classList.toggle('k_keep',k==='keep');c.classList.toggle('k_drop',k==='drop');c.querySelector('.keep').classList.toggle('sel',k==='keep');c.querySelector('.drop').classList.toggle('sel',k==='drop');
 if(filter==='unmarked'){c.style.display=k?'none':''}else{c.style.display=''}});stat()}

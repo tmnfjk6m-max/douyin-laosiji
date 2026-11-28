@@ -25,9 +25,16 @@ def go(url):
 
 
 SLICE = ("(()=>{var h=document.documentElement.innerHTML;var i=h.indexOf('stream_url');"
-         "return i<0?'NONE':h.slice(i,i+400)})()")
+         "return i<0?'NONE':h.slice(i,i+1200)})()")
 
-URL_RE = re.compile(r'http[s]?://[^"\\ ]+\.(?:flv|m3u8)')
+URL_RE = re.compile(r'http://[^\\]+\.flv')
+
+
+def fix_url(raw):
+    """把 \\u0026 還原成 &，再截到反斜線前的完整簽名 URL。"""
+    s = (raw or '').replace('\\u0026', '&')
+    m = URL_RE.search(s)
+    return m.group(0) if m else None
 
 
 def main():
@@ -41,17 +48,19 @@ def main():
     rids = list(data)
     found = 0
     for i, rid in enumerate(rids, 1):
-        if data[rid].get('stream'):
+        cur = data[rid].get('stream') or ''
+        if cur and 'wsSecret' in cur:
             found += 1
             continue
         go('https://live.douyin.com/%s' % rid)
         time.sleep(a.wait)
-        raw = js(SLICE)
-        m = URL_RE.search(raw or '')
-        if m:
-            data[rid]['stream'] = m.group(0)
+        u = fix_url(js(SLICE))
+        if u and 'wsSecret' in u:
+            data[rid]['stream'] = u
+            data[rid].pop('offline', None)
             found += 1
         else:
+            data[rid]['stream'] = ''
             data[rid]['offline'] = True
         if i % 10 == 0:
             print('%d/%d stream=%d' % (i, len(rids), found), flush=True)

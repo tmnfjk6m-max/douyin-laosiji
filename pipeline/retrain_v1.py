@@ -80,11 +80,11 @@ def cmd_feat(a):
     old = json.load(open('run/labels/l2_labels_20261128_1159.json'))['items']
     pool = []
     for r in new:
-        if r.get('label') in ('keep', 'drop'):
-            pool.append({'web_rid': r['web_rid'], 'label': r['label'], 'src': 'kw'})
+        if (r.get('label') or r.get('decision')) in ('keep', 'drop'):
+            pool.append({'web_rid': r['web_rid'], 'label': r.get('label') or r.get('decision'), 'src': 'kw'})
     for r in old:
-        if r.get('label') in ('keep', 'drop'):
-            pool.append({'web_rid': r['web_rid'], 'label': r['label'], 'src': 'old'})
+        if (r.get('label') or r.get('decision')) in ('keep', 'drop'):
+            pool.append({'web_rid': r['web_rid'], 'label': r.get('label') or r.get('decision'), 'src': 'old'})
     todo = json.load(open(a.all)) if a.all else []
     out = {'labeled': [], 'todo': []}
     done = {}
@@ -139,14 +139,14 @@ def cmd_train(a):
     model = {'feat': FEAT, 'mean': sc.mean_.tolist(), 'scale': sc.scale_.tolist(),
              'w': z.coef_[0].tolist(), 'b': float(z.intercept_[0]), 'auc': float(auc.mean()),
              'n': len(y), 'pos': int(y.sum())}
-    json.dump(model, open('run/model_v19.json', 'w'), ensure_ascii=False, indent=1)
+    json.dump(model, open(a.model, 'w'), ensure_ascii=False, indent=1)
     for k, w in zip(FEAT, model['w']):
         print('  %-10s %+.3f' % (k, w))
-    print('OUT run/model_v19.json')
+    print('OUT', a.model)
 
 
 def cmd_apply(a):
-    m = json.load(open('run/model_v19.json'))
+    m = json.load(open(a.model))
     d = json.load(open(a.cache))['todo']
     base = {str(r['web_rid']): r for r in json.load(open('run/kw_strict_v18_all.json'))}
     out = []
@@ -158,7 +158,7 @@ def cmd_apply(a):
         r.update({'web_rid': x['web_rid'], 'p19': round(float(p), 4), 'feat': {k: round(x[k], 3) for k in FEAT}})
         out.append(r)
     out.sort(key=lambda r: -r['p19'])
-    json.dump(out, open('run/kw_score_v19.json', 'w'), ensure_ascii=False, indent=1)
+    json.dump(out, open(a.score, 'w'), ensure_ascii=False, indent=1)
     print('scored', len(out), 'top5', [(round(r['p19'], 3), r['web_rid']) for r in out[:5]])
 
 
@@ -167,6 +167,8 @@ def main():
     ap.add_argument('cmd', choices=['feat', 'train', 'apply'])
     ap.add_argument('--cache', default='run/feat_v19.json')
     ap.add_argument('--all', default='run/kw_strict_v18_all.json')
+    ap.add_argument('--model', default='run/model_v19.json')
+    ap.add_argument('--score', default='run/kw_score_v19.json')
     a = ap.parse_args()
     {'feat': cmd_feat, 'train': cmd_train, 'apply': cmd_apply}[a.cmd](a)
 

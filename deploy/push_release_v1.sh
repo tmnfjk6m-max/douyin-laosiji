@@ -29,4 +29,12 @@ git commit -m "$MSG" || echo "（無變更，仍打標籤）"
 git push origin HEAD:main
 git tag "site-${VER}" 2>/dev/null || true
 git push origin "site-${VER}" 2>/dev/null || true
+gh release create "site-${VER}" --title "site-${VER} · rooms=${ROOMS}" \
+  --notes "首頁 ${ROOMS} 間；站點快照 index.html 可直接開啟。" >/dev/null 2>&1 || true
+
+SLUG=$(gh repo view --json nameWithOwner --jq .nameWithOwner 2>/dev/null || echo "")
 echo "pushed: ${MSG} | tag=site-${VER} | rooms=${ROOMS}"
+if [ -n "$SLUG" ]; then
+  echo "REPO:    https://github.com/${SLUG}"
+  echo "RELEASE: https://github.com/${SLUG}/releases/tag/site-${VER}"
+fi
