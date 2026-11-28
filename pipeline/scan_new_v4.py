@@ -63,8 +63,8 @@ def score_room(item):
     last = None
     for f in sorted(os.listdir(d))[:3]:
         r = seg.analyze(f'{d}/{f}', f'{d}/ann', rid)
-        if not r or not r.get('ok'):
-            continue
+        if not r or not r.get('ok') or r.get('reject'):
+            continue  # v16: 飽和/零段等硬約束幀直接丟棄
         last = r
         for k in vals:
             if isinstance(r.get(k), (int, float)):
@@ -89,7 +89,7 @@ def main():
     ap.add_argument('--offset', type=int, default=0)
     ap.add_argument('--ff', type=int, default=8)
     ap.add_argument('--sc', type=int, default=6)
-    ap.add_argument('--scorer', default='v2', choices=['v2','v3','v4','v5','v6','v7','v8','v9','v10','v11','v12','v13','v14','v15'])
+    ap.add_argument('--scorer', default='v2', choices=['v2','v3','v4','v5','v6','v7','v8','v9','v10','v11','v12','v13','v14','v15','v16'])
     ap.add_argument('--allow-upper', action='store_true')
     ap.add_argument('--upper-sh', type=float, default=0.35)
     ap.add_argument('--upper-be', type=float, default=0.15)
