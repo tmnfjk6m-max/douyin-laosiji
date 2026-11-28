@@ -85,6 +85,9 @@ def main():
     ap.add_argument('--rooms', required=True)
     ap.add_argument('--out', required=True)
     ap.add_argument('--min', type=float, default=0.0)
+    # 硬約束（使用者 2026-11-28 定）：腿部數據必須落在 0.01~0.30（含端點）
+    ap.add_argument('--leg-min', type=float, default=0.01)
+    ap.add_argument('--leg-max', type=float, default=0.30)
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--offset', type=int, default=0)
     ap.add_argument('--ff', type=int, default=8)
@@ -118,9 +121,15 @@ def main():
     print(f'frames_ok={len(ok)}', flush=True)
 
     hits = []
+    rejected_leg = 0
     with ThreadPoolExecutor(a.sc) as ex:
         for idx, (rid, res) in enumerate(ex.map(score_room, ok), 1):
             if not res:
+                continue
+            # 硬約束（使用者 2026-11-28 定）：腿部數據一定要在 0.01~0.3 之間，超出即淘汰
+            # 放在所有 tier 分支之前，upper/lower/shoulder 變通也不得繞過
+            if not (a.leg_min <= res.get('leg_max', 0) <= a.leg_max):
+                rejected_leg += 1
                 continue
             if a.allow_upper:
                 if res['shoulder_max'] < max(a.min, a.upper_sh) or res['belly_max'] < max(a.min, a.upper_be):
@@ -144,7 +153,7 @@ def main():
             if idx % 25 == 0:
                 print(f'scanned {idx}/{len(ok)} hits={len(hits)}', flush=True)
     json.dump(hits, open(a.out, 'w', encoding='utf-8'), ensure_ascii=False)
-    print(f'DONE scanned={len(ok)} hits={len(hits)} -> {a.out}', flush=True)
+    print(f'DONE scanned={len(ok)} hits={len(hits)} leg_out_of_range={rejected_leg} -> {a.out}', flush=True)
 
 
 if __name__ == '__main__':

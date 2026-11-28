@@ -113,6 +113,14 @@ docs/cover.png          投稿／分享用封面截圖
 docs/shot_grid.png      網格模式截圖
 ```
 
+## 硬約束（2026-11-28 定）：腿部數據必須落在 0.01~0.30
+
+- 規則：腿部得分（`leg_max`；`segments_v15` 為 `leg` 與 `shin` 取大者）**必須** 0.01 ≤ 腿 ≤ 0.30（含端點）。
+- 低於 0.01 或高於 0.30 → 直接淘汰，`reject=leg_out_of_range`，不進首頁。
+- 正式門禁在 `pipeline/scan_new_v4.py`（`--leg-min 0.01 --leg-max 0.30`），置於所有 tier 分支之前，upper／lower／shoulder 變通也無法繞過；`pipeline/segments_v15.py` 同步判定。
+- 已記錄於 `data/policy_v1.json`（`rule_leg_range`）。
+- 影響：先前「露腿 ≥0.30 算重點」的房間（leg 0.34／0.35／0.57 等）全部淘汰，只有腿分落在 0.01~0.30 者能入榜。
+
 ## 授權
 
 程式碼 MIT。直播畫面與主播資訊的著作權屬於原權利人，本 repo 僅為技術演示存檔，請勿商業再利用。

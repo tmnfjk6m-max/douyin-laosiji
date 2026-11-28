@@ -186,6 +186,10 @@ def analyze(path, outdir, rid=None):
     if sh_ <= 0 or be_ <= 0 or lg_ <= 0:
         out['tier'] = 'none'
         out['reject'] = 'zero_seg'
+    # 硬約束（使用者 2026-11-28 定）：腿部數據一定要在 0.01~0.3 之間（含端點），超出即淘汰
+    elif not (0.01 <= lg_ <= 0.30):
+        out['tier'] = 'none'
+        out['reject'] = 'leg_out_of_range'
     elif sh_ >= 1.0 and be_ >= 1.0 and lg_ >= 1.0:
         out['tier'] = 'none'
         out['reject'] = 'saturated_all_one'
